@@ -1,6 +1,6 @@
 # ADR-0004: Vue 3 + Vuetify single-page app for every role
 
-**Status:** Proposed  
+**Status:** Accepted  
 **Date:** 2026-10-28  
 **Deciders:** Warehouse project team
 

@@ -1,6 +1,6 @@
 # ADR-0001: Client–server web architecture for the warehouse system
 
-**Status:** Proposed  
+**Status:** Accepted  
 **Date:** 2026-10-28  
 **Deciders:** Warehouse project team
 

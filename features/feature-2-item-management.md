@@ -4,7 +4,7 @@
 **Branch pattern:** `feature/2-item-management`
 **Status:** Draft
 **Created:** 2026-09-29
-**Updated:** 2026-10-28 (design draft)
+**Updated:** 2026-12-01 (design final — links updated for split Features 5–11; locations from Feature 7)
 **Input:** Office workers keep the list of items the warehouse sells, and managers set reorder levels
 **Depends on:** [Feature 1 — User Login and Roles](feature-1-user-login.md), [Feature 3 — Supplier Management](feature-3-supplier-management.md) (supplier dropdown)
 
@@ -69,17 +69,17 @@
 - **FR-004**: Quantity on hand MUST NOT be edited on the normal item form; only a Manager MUST be able to change it, through an adjustment with a reason.
 - **FR-005**: An item with stock on hand or open orders MUST NOT be deleted.
 - **FR-006**: Only Office Workers and Managers MUST be able to add, edit, or delete items; only Managers MUST be able to set reorder levels.
-- **FR-007**: Quantity on order MUST be maintained by the system (Feature 5) and MUST NOT be editable by any user.
+- **FR-007**: Quantity on order MUST be maintained by the system (Features 5 and 7) and MUST NOT be editable by any user.
 - **FR-008**: Every quantity adjustment MUST record the old quantity, the new quantity, the reason, the manager, and the date.
 
 ---
 
 ## Assumptions
 
-- All quantities (`qtyOnHand`, `qtyOnOrder`, `minQty`, `maxQty`) are in **units**. Supplier orders are placed in **cases** (Feature 5), converted using `unitsPerCase`.
+- All quantities (`qtyOnHand`, `qtyOnOrder`, `minQty`, `maxQty`) are in **units**. Supplier orders are placed in **cases** ([Feature 5](feature-5-supplier-ordering.md)), converted using `unitsPerCase`.
 - `qtyOnHand` always equals the sum of the item's `stock_lots.qty` ([ADR-0008](../docs/adr/0008-inventory-stock-lots-fifo.md)). An adjustment changes stock lots, not only the item's total.
-- The `stock_lots` table is defined in [Feature 5](feature-5-supplier-ordering-receiving.md). US-2.1 – US-2.4 can ship first; **US-2.5 (adjustments) is built with or after Feature 5**.
-- A new item starts with `qtyOnHand = 0` and `qtyOnOrder = 0`. Stock arrives only through receiving (Feature 5) or a manager adjustment.
+- The `stock_lots` and `locations` tables are defined in [Feature 7 — Directed Put-Away](feature-7-directed-put-away.md). US-2.1 – US-2.4 can ship first; **US-2.5 (adjustments) is built with or after Feature 7**.
+- A new item starts with `qtyOnHand = 0` and `qtyOnOrder = 0`. Stock arrives only through put-away after receiving (Features 6 and 7) or a manager adjustment.
 - UPCs are stored as text so leading zeros are kept.
 - Money is in US dollars with 2 decimal places.
 
@@ -93,7 +93,7 @@
 - Reorder levels left blank → the item is never auto-ordered (Feature 5 skips it).
 - Deleting an item with `qtyOnHand > 0`, or one that is on an open supplier or customer order → `409`.
 - An adjustment down to more than is on hand → not possible, because the new quantity is entered as an absolute value ≥ 0. A negative value → `400`.
-- An adjustment that raises stock needs an aisle and side for the new stock lot → otherwise `400` with `{ "message": "Location is required when adding stock." }`.
+- An adjustment that raises stock needs a location code (for example `C-N`) for the new stock lot → otherwise `400` with `{ "message": "Location is required when adding stock." }`.
 
 ## Success Criteria
 
@@ -110,7 +110,7 @@ Items are shared warehouse data. They are not owned by one user; access is contr
 
 | Rule | Requirement |
 |------|-------------|
-| **Read scope** | Office, Receiver, Picker, and Manager can read all items. Customers do **not** use `/api/items`; they see the catalog from Feature 6. |
+| **Read scope** | Office, Receiver, Picker, and Manager can read all items. Customers do **not** use `/api/items`; they see the catalog from Feature 8. |
 | **Write scope** | Office and Manager can add, edit, and delete. Only Manager can set reorder levels or adjust quantity. |
 | **Create scope** | `qtyOnHand` and `qtyOnOrder` are ignored if sent in the body; they always start at 0. |
 | **Wrong role** | `403` (for example, a picker sending `POST /api/items`). |
@@ -172,9 +172,9 @@ Items are shared warehouse data. They are not owned by one user; access is contr
 
 **Adjustment request body:**
 ```json
-{ "newQtyOnHand": 48, "reason": "Damaged cases removed", "aisle": "C", "side": "North" }
+{ "newQtyOnHand": 48, "reason": "Damaged cases removed", "locationCode": "C-N" }
 ```
-`aisle` and `side` are required only when `newQtyOnHand` is greater than the current quantity.
+`locationCode` is required only when `newQtyOnHand` is greater than the current quantity.
 
 **Adjustment response** (`201`):
 ```json
@@ -225,7 +225,7 @@ UI images: [docs/ui/feature-2/](../docs/ui/feature-2/) (Item List, Item Dialog, 
 
 ### [Dialog: Adjust Quantity] — manager only
 *   Read-only: **Current on hand: {qty}**
-*   Fields: **New quantity on hand**, **Reason** (required), and **Aisle** (A–T) and **Side** (North/South), which appear only when the new quantity is higher than the current one
+*   Fields: **New quantity on hand**, **Reason** (required), and **Location** (select of active locations, e.g. `C-N`), which appears only when the new quantity is higher than the current one
 *   Actions: **Save Adjustment**, **Cancel**
 
 ### [Dialog: Delete Item]
@@ -239,7 +239,7 @@ UI images: [docs/ui/feature-2/](../docs/ui/feature-2/) (Item List, Item Dialog, 
 - **Item**: a product sold to convenience stores.
 - **Supplier**: the manufacturer the item is bought from (Feature 3).
 - **Inventory Adjustment**: a manager's correction to quantity on hand, with a reason.
-- **Stock Lot**: stock of an item at one location (defined in Feature 5; adjustments add or remove lots).
+- **Stock Lot**: stock of an item at one location (defined in Feature 7; adjustments add or remove lots).
 
 ---
 
@@ -276,7 +276,7 @@ UI images: [docs/ui/feature-2/](../docs/ui/feature-2/) (Item List, Item Dialog, 
 ### Associations
 *   `Supplier hasMany Item`, `Item belongsTo Supplier`
 *   `Item hasMany InventoryAdjustment`, `InventoryAdjustment belongsTo Item` and `belongsTo User`
-*   `Item hasMany StockLot` (Feature 5)
+*   `Item hasMany StockLot` (Feature 7)
 
 ---
 

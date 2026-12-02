@@ -1,6 +1,6 @@
 # ADR-0005: Node.js + Express REST API with one error contract
 
-**Status:** Proposed  
+**Status:** Accepted  
 **Date:** 2026-10-28  
 **Deciders:** Warehouse project team
 

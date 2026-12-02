@@ -4,7 +4,7 @@
 **Branch pattern:** `feature/1-user-login`
 **Status:** Draft
 **Created:** 2026-09-29
-**Updated:** 2026-10-28 (design draft)
+**Updated:** 2026-12-01 (design final — role table and Home cards for Features 5–11)
 **Input:** Employees and customers sign in with a username and password, and the role controls what each person can do
 
 ---
@@ -71,8 +71,8 @@
 - User accounts are created by a seed script for this release; there is no user-administration screen (see Out of Scope).
 - Usernames are compared case-insensitively (`trim().toLowerCase()`), per [security.mdc](../.cursor/rules/security.mdc).
 - Sessions last 24 hours, per [auth-patterns.mdc](../.cursor/rules/auth-patterns.mdc).
-- This feature delivers the shared guards (`authenticate`, `requireRole`, `customerScope`). The US-1.3 and US-1.4 scenarios are proven against the endpoints added in [Feature 2](feature-2-item-management.md) and [Feature 6](feature-6-customer-ordering-picking.md).
-- "Stocker" in Feature 5 is the Receiver role; there is no separate Stocker role.
+- This feature delivers the shared guards (`authenticate`, `requireRole`, `customerScope`). The US-1.3 and US-1.4 scenarios are proven against the endpoints added in [Feature 2](feature-2-item-management.md) and [Feature 8](feature-8-customer-ordering.md).
+- "Stocker" in Feature 7 (Directed Put-Away) is the Receiver role; there is no separate Stocker role.
 
 ## Edge Cases
 
@@ -101,7 +101,7 @@ This feature defines two kinds of access control that every later feature reuses
 
 | Rule | Requirement |
 |------|-------------|
-| **Read scope** | Employees (office, receiver, picker, manager) read warehouse-wide data allowed for their role. Customers read only rows where `customerId = req.user.customerId`. Drivers read only orders on their assigned route for the day (Feature 7). |
+| **Read scope** | Employees (office, receiver, picker, manager) read warehouse-wide data allowed for their role. Customers read only rows where `customerId = req.user.customerId`. Drivers read only orders on their assigned route for the day (Features 10 and 11). |
 | **Write scope** | Writes are allowed only when `requireRole(...)` passes **and** the row is in the caller's scope. |
 | **Create scope** | Owner fields (`customerId`, `userId`, `driverId` on actions) come from `req.user`, never from the request body. |
 | **Cross-user access** | Another customer's order, or another driver's route order → `404`. |
@@ -109,21 +109,25 @@ This feature defines two kinds of access control that every later feature reuses
 | **UI scope** | The SPA hides menu items and buttons the role cannot use. This is for UX only; the API is the real enforcement. |
 | **Implementation** | `app/authorization/authorization.js` exports `authenticate`, `requireRole(...roles)`, and `customerScope(req)`. Controllers call these helpers; they do not repeat role or scope checks inline. |
 
-### Role permission summary (used by Features 2–7)
+### Role permission summary (used by Features 2–11)
 
 | Area | Office | Receiver | Picker | Driver | Manager | Customer |
 |------|:-:|:-:|:-:|:-:|:-:|:-:|
 | Items (view) | ✓ | ✓ | ✓ | | ✓ | in-stock flag only |
 | Items (add/edit/delete) | ✓ | | | | ✓ | |
 | Reorder levels, quantity adjustments | | | | | ✓ | |
-| Suppliers, customers, routes | ✓ | | | | ✓ | |
+| Suppliers (incl. our account #), customers, routes and route stops | ✓ | | | | ✓ | |
 | Supplier orders (view) | ✓ | ✓ | | | ✓ | |
-| Receiving and put-away | | ✓ | | | ✓ | |
+| Supplier orders (send/close) | ✓ | | | | ✓ | |
+| Receiving (F6) and directed put-away (F7) | | ✓ | | | ✓ | |
+| Location capacity and home aisles | | | | | ✓ | |
 | Customer orders (place/cancel own) | | | | | | ✓ |
 | Customer orders (view all) | ✓ | | ✓ | | ✓ | |
-| Picking | | | ✓ | | ✓ | |
-| Route assignments | | | | | ✓ | |
-| Ship orders on own route | | | | ✓ | | |
+| Directed picking (F9) | | | ✓ | | ✓ | |
+| Route assignments (F10) | | | | | ✓ | |
+| Load, dispatch own truck (F10) | | | | ✓ | ✓ | |
+| Deliver orders on own route (F11) | | | | ✓ | | |
+| Delivery exceptions (view) | ✓ | | | | ✓ | |
 
 ---
 
@@ -196,10 +200,16 @@ UI image: [docs/ui/feature-1/](../docs/ui/feature-1/) (Login, Home)
 | **Suppliers** | `suppliers` | office, manager |
 | **Customers** | `customers` | office, manager |
 | **Supplier Orders** | `supplier-orders` | office, receiver, manager |
+| **Receiving** | `receiving` | receiver, manager |
+| **Put-Away** | `put-away-queue` | receiver, manager |
+| **Locations** | `locations` | manager |
 | **Customer Orders** | `customer-orders` | office, manager |
 | **My Orders** | `my-orders` | customer |
 | **Pick Queue** | `pick-queue` | picker, manager |
+| **Route Assignments** | `route-assignments` | manager |
+| **Load Truck** | `load-truck` | driver |
 | **Truck Routes** | `truck-routes` | office, manager |
+| **Delivery Exceptions** | `delivery-exceptions` | office, manager |
 | **My Route** | `my-route` | driver |
 
 ### [Component: MenuBar]
