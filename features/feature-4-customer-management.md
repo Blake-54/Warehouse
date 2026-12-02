@@ -4,7 +4,7 @@
 **Branch pattern:** `feature/4-customer-management`
 **Status:** Draft
 **Created:** 2026-09-29
-**Updated:** 2026-10-28 (design draft)
+**Updated:** 2026-12-01 (design final — store-to-route data moved to `route_stops` with stop order)
 **Input:** Office workers keep store records and assign each store to a truck route
 **Depends on:** [Feature 1 — User Login and Roles](feature-1-user-login.md)
 
@@ -46,18 +46,19 @@
 ### Functional Requirements
 
 - **FR-001**: Each customer MUST have a store name and a delivery address.
-- **FR-002**: A customer MAY be assigned to one truck route.
+- **FR-002**: A customer MAY be on **at most one** truck route. The store-to-route link MUST be stored as a **route stop** with a stop number ([ADR-0011](../docs/adr/0011-route-stops-store-to-route-model.md)), not as a column on the customer.
 - **FR-003**: A customer with open orders MUST NOT be deleted.
 - **FR-004**: Only Office Workers and Managers MUST be able to change customers.
 - **FR-005**: Store names MUST be unique (case-insensitive).
-- **FR-006**: The customer list MUST show each customer's route, or **Unassigned** when there is none.
+- **FR-006**: The customer list MUST show each customer's route and stop number (for example **Route 1 · Stop 3**), or **Unassigned** when there is none.
+- **FR-007**: Assigning a store to a route MUST add it as the **last stop** of that route; changing its route MUST remove it from the old route (renumbering the old route's stops) and add it as the last stop of the new one. Reordering stops is done in [Feature 11](feature-11-delivery-routes.md).
 
 ---
 
 ## Assumptions
 
 - An **open** customer order is one with status `New`, `Picking`, or `Picked` ([ADR-0007](../docs/adr/0007-order-status-state-machines.md)).
-- This feature creates the `truck_routes` table and a read-only route list so customers can be assigned. Adding, editing, and deleting routes comes in [Feature 7](feature-7-shipping-routes.md). Until then, routes come from the seed script.
+- This feature creates the `truck_routes` and `route_stops` tables and a read-only route list so customers can be assigned. Adding, editing, and deleting routes, delivery days, and changing stop order come in [Feature 11](feature-11-delivery-routes.md). Until then, routes (with code and departure time) come from the seed script.
 - Customer sign-in accounts (role `customer`) are linked to a customer by `users.customerId` and are seeded (see Feature 1, Out of Scope).
 - A customer without a route can still place orders, but the orders will not appear on any driver's route until a route is assigned.
 
@@ -70,7 +71,8 @@
 - Clearing a route (`routeId: null`) → allowed; the customer shows **Unassigned**.
 - Delete with an open order → `409` with `{ "message": "Customer has open orders." }`.
 - Delete when customer login accounts are still linked → `409` with `{ "message": "Customer has user accounts." }`.
-- Changing a customer's route while one of its orders is `Picked` → allowed; the order moves to the new route's driver list on the next refresh.
+- Changing a customer's route while it has `New` orders → those orders move to the new route; `Picking`, `Picked`, and `Shipped` orders keep the route they were placed on (Feature 8 FR-005).
+- Clearing a route removes the store's route stop and renumbers the rest of that route's stops.
 
 ## Success Criteria
 
@@ -103,7 +105,7 @@ Customer records are shared warehouse data managed by staff. Customer **users** 
 | `POST` | `/api/customers` | Yes | office, manager | Add a customer |
 | `PUT` | `/api/customers/:id` | Yes | office, manager | Edit a customer, including `routeId` |
 | `DELETE` | `/api/customers/:id` | Yes | office, manager | Delete a customer with no open orders and no linked users |
-| `GET` | `/api/truck-routes` | Yes | office, manager | Route list for the route dropdown (full maintenance in Feature 7) |
+| `GET` | `/api/truck-routes` | Yes | office, manager | Route list for the route dropdown (full maintenance in Feature 11) |
 
 **Create / edit request body:**
 ```json
@@ -125,7 +127,8 @@ Customer records are shared warehouse data managed by staff. Customer **users** 
   "phone": "405-555-0112",
   "contactName": "Maria Lopez",
   "routeId": 1,
-  "route": { "id": 1, "name": "Route 1" }
+  "route": { "id": 1, "name": "Route 1", "code": "R1" },
+  "stopSequence": 3
 }
 ```
 
@@ -168,7 +171,8 @@ UI images: [docs/ui/feature-4/](../docs/ui/feature-4/) (Customer List, Customer 
 ## Key Entities
 
 - **Customer**: a convenience store that orders from the warehouse.
-- **Truck Route**: the delivery route a customer belongs to (maintained in Feature 7).
+- **Truck Route**: a delivery route (maintained in Feature 11).
+- **Route Stop**: which route a store is on and its stop number — the store-to-route data.
 - **User**: customer login accounts linked to a store (Feature 1).
 
 ---
@@ -183,18 +187,27 @@ UI images: [docs/ui/feature-4/](../docs/ui/feature-4/) (Customer List, Customer 
 | `address` | STRING(200) | Required |
 | `phone` | STRING(20) | Optional |
 | `contactName` | STRING(100) | Optional |
-| `routeId` | INTEGER FK | Optional; references `truck_routes.id`; `ON DELETE RESTRICT` |
 | `createdAt` / `updatedAt` | DATE | Sequelize timestamps |
 
-### `truck_routes` table (created here; maintained in Feature 7)
+### `truck_routes` table (created here; maintained in Feature 11)
 | Field | Type | Rules |
 |---|---|---|
 | `id` | INTEGER PK | Auto-increment |
 | `name` | STRING(50) | Required, unique |
+| `code` | STRING(5) | Required, unique (e.g. `R1`; staging lane) |
+| `departureTime` | TIME | Required (picking priority, Feature 9) |
+
+### `route_stops` table (created here; reordered in Feature 11)
+| Field | Type | Rules |
+|---|---|---|
+| `id` | INTEGER PK | Auto-increment |
+| `routeId` | INTEGER FK | Required; references `truck_routes.id`; `ON DELETE RESTRICT` |
+| `customerId` | INTEGER FK | Required; **unique** (a store is on one route); cascade delete with the customer |
+| `stopSequence` | INTEGER | Required, ≥ 1; unique per route |
 
 ### Associations
-*   `TruckRoute hasMany Customer`, `Customer belongsTo TruckRoute` (as `route`)
-*   `Customer hasMany User` (Feature 1), `Customer hasMany CustomerOrder` (Feature 6)
+*   `TruckRoute hasMany RouteStop`; `RouteStop belongsTo Customer`; `Customer hasOne RouteStop`
+*   `Customer hasMany User` (Feature 1), `Customer hasMany CustomerOrder` (Feature 8)
 
 ---
 
@@ -225,6 +238,16 @@ UI images: [docs/ui/feature-4/](../docs/ui/feature-4/) (Customer List, Customer 
 *   **When** I assign the customer to `Route 1`
 *   **Then** the customer shows `Route 1`
 
+#### Scenario: New store is added as the last stop
+*   **Given** `Route 1` already has 3 stores
+*   **When** I assign `Corner Mart` to `Route 1`
+*   **Then** `Corner Mart` shows **Route 1 · Stop 4**
+
+#### Scenario: Changing route renumbers the old route
+*   **Given** `Route 1` stops are `Quick Stop #12` (1), `Main St Grocery` (2), `Corner Mart` (3)
+*   **When** I change `Quick Stop #12` to `Route 2`
+*   **Then** `Main St Grocery` is stop 1 and `Corner Mart` is stop 2 on `Route 1`
+
 #### Scenario: Customer without a route shows Unassigned
 *   **Given** a customer has no route
 *   **When** I open the customer list
@@ -241,9 +264,9 @@ UI images: [docs/ui/feature-4/](../docs/ui/feature-4/) (Customer List, Customer 
 
 ## Definition of Done
 
-*   [ ] Backend and frontend implemented per this spec (**FR-001 – FR-006** satisfied)
+*   [ ] Backend and frontend implemented per this spec (**FR-001 – FR-007** satisfied)
 *   [ ] **Success Criteria (SC-001 – SC-003)** met
-*   [ ] `truck_routes` table and `GET /api/truck-routes` added and seeded with at least 2 routes
+*   [ ] `truck_routes` and `route_stops` tables and `GET /api/truck-routes` added; seed has at least 2 routes (with code and departure time) and every seeded store on a route
 *   [ ] All Gherkin scenarios have tests, and `npm test` passes
 *   [ ] `features/reference/api.md` and `data-model.md` updated
 *   [ ] Merged to `dev` through a pull request
@@ -252,7 +275,8 @@ UI images: [docs/ui/feature-4/](../docs/ui/feature-4/) (Customer List, Customer 
 
 ## Out of Scope
 
-*   Adding, editing, and deleting truck routes (Feature 7)
+*   Adding, editing, and deleting truck routes and delivery days ([Feature 11](feature-11-delivery-routes.md))
 *   Creating customer login accounts from this screen (seeded for now)
 *   Credit limits, billing, and invoicing
-*   Delivery time windows and stop order within a route
+*   Changing stop order within a route ([Feature 11](feature-11-delivery-routes.md))
+*   Delivery time windows

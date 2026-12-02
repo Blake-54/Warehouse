@@ -1,6 +1,22 @@
 # UI design — Warehouse Management System
 
-Screen mockups for every screen in the feature specs, one sub-folder per feature, plus the screen hierarchy and the main screen flows. The **Screen Requirements** section in each feature spec is the source of truth for labels, buttons, and states; the images show the layout.
+Screen mockups for every screen in the feature specs, one sub-folder per feature, plus the screen hierarchy and the main screen flows. The **Screen Requirements** section in each feature spec is the source of truth for labels, buttons, and states; the images show the layout. Floor screens (put-away, picking, load truck) are drawn at tablet size; My Route is drawn at phone size.
+
+## Screens by feature
+
+| Feature | Screens | Folder |
+|---------|---------|--------|
+| [Feature 1 — User Login and Roles](../../features/feature-1-user-login.md) | [Login](./feature-1/login.png), [Home](./feature-1/home.png) | [feature-1/](./feature-1/) |
+| [Feature 2 — Item Management](../../features/feature-2-item-management.md) | [Items](./feature-2/items.png), [Item dialog](./feature-2/item-dialog.png), [Reorder Levels dialog](./feature-2/reorder-levels-dialog.png), [Adjust Quantity dialog](./feature-2/adjust-quantity-dialog.png) | [feature-2/](./feature-2/) |
+| [Feature 3 — Supplier Management](../../features/feature-3-supplier-management.md) | [Suppliers](./feature-3/suppliers.png), [Supplier dialog](./feature-3/supplier-dialog.png) | [feature-3/](./feature-3/) |
+| [Feature 4 — Customer Management](../../features/feature-4-customer-management.md) | [Customers](./feature-4/customers.png), [Customer dialog](./feature-4/customer-dialog.png) | [feature-4/](./feature-4/) |
+| [Feature 5 — Supplier Ordering (Automatic Reorder)](../../features/feature-5-supplier-ordering.md) | [Supplier Orders](./feature-5/supplier-orders.png), [Print Order](./feature-5/print-order.png) | [feature-5/](./feature-5/) |
+| [Feature 6 — Receiving](../../features/feature-6-receiving.md) | [Receiving — Dock](./feature-6/receiving.png), [Receive Order](./feature-6/receive-order.png) | [feature-6/](./feature-6/) |
+| [Feature 7 — Directed Put-Away](../../features/feature-7-directed-put-away.md) | [Put-Away queue](./feature-7/put-away-queue.png), [Put-Away Task](./feature-7/put-away-task.png), [Locations](./feature-7/locations.png) | [feature-7/](./feature-7/) |
+| [Feature 8 — Customer Ordering](../../features/feature-8-customer-ordering.md) | [My Orders](./feature-8/my-orders.png), [New Order](./feature-8/new-order.png), [Order Detail](./feature-8/order-detail.png), [Customer Orders](./feature-8/customer-orders.png) | [feature-8/](./feature-8/) |
+| [Feature 9 — Directed Picking](../../features/feature-9-directed-picking.md) | [Pick Queue](./feature-9/pick-queue.png), [Pick Stop](./feature-9/pick-stop.png), [Pick List](./feature-9/pick-list.png) | [feature-9/](./feature-9/) |
+| [Feature 10 — Shipping](../../features/feature-10-shipping.md) | [Route Assignments](./feature-10/route-assignments.png), [Load Truck](./feature-10/load-truck.png), [Manifest](./feature-10/manifest.png) | [feature-10/](./feature-10/) |
+| [Feature 11 — Delivery and Routes](../../features/feature-11-delivery-routes.md) | [Truck Routes](./feature-11/truck-routes.png), [Route Stores](./feature-11/route-stores.png), [My Route](./feature-11/my-route.png), [Delivery Exceptions](./feature-11/delivery-exceptions.png) | [feature-11/](./feature-11/) |
 
 ---
 
@@ -8,41 +24,15 @@ Screen mockups for every screen in the feature specs, one sub-folder per feature
 
 ![Screen hierarchy](./screen-hierarchy.png)
 
-```text
-Login  (F1)
-└── Home: role-based menu cards  (F1)
-    ├── Items  (F2)
-    │   ├── Item dialog (new/edit)
-    │   ├── Reorder Levels dialog        [manager]
-    │   └── Adjust Quantity dialog       [manager]
-    ├── Suppliers  (F3)
-    │   └── Supplier dialog (new/edit)
-    ├── Customers  (F4)
-    │   └── Customer dialog (new/edit, route select)
-    ├── Supplier Orders  (F5)
-    │   ├── Receive Order               [receiver, manager]
-    │   └── Print Order
-    ├── Customer Orders  (F6)           [office, manager]
-    │   └── Order Detail
-    ├── My Orders  (F6)                 [customer]
-    │   ├── New Order (catalog + cart)
-    │   └── Order Detail
-    ├── Pick Queue  (F6)                [picker, manager]
-    │   └── Pick List
-    ├── Truck Routes  (F7)              [office, manager]
-    │   └── Route Assignments           [manager]
-    └── My Route  (F7)                  [driver]
-```
-
 ### Which cards each role sees on Home
 
 | Role | Cards |
 |------|-------|
-| Office Worker | Items, Suppliers, Customers, Supplier Orders, Customer Orders, Truck Routes |
-| Manager | Items, Suppliers, Customers, Supplier Orders, Customer Orders, Pick Queue, Truck Routes |
-| Receiver | Items, Supplier Orders |
+| Office Worker | Items, Suppliers, Customers, Supplier Orders, Customer Orders, Truck Routes, Delivery Exceptions |
+| Manager | Items, Suppliers, Customers, Supplier Orders, Receiving, Put-Away, Locations, Customer Orders, Pick Queue, Route Assignments, Truck Routes, Delivery Exceptions |
+| Receiver | Items, Supplier Orders, Receiving, Put-Away |
 | Picker | Items, Pick Queue |
-| Driver | My Route |
+| Driver | Load Truck, My Route |
 | Customer | My Orders |
 
 ---
@@ -53,62 +43,9 @@ Login  (F1)
 
 | Flow | Steps |
 |------|-------|
-| **A. Customer places an order** | Login → Home → My Orders → **+ New Order** → New Order (search, **Add**, one item shows **Out of stock**) → **Submit Order** → Order Detail (status **New**) |
-| **B. Picker fills an order** | Login → Home → Pick Queue → **Start Picking** (Bin Number dialog) → Pick List → **Record** each row (one short) → **Finish Picking** → Pick Queue |
-| **C. Receiver checks a delivery** | Home → Supplier Orders → **Receive** → Receive Order (8 of 10 cases, "2 cases short", split location) → **Save Receipt** |
-| **D. Driver ships** | Login → My Route → **Mark Shipped** → confirm → order shows **Shipped** |
-| **E. Manager plans routes** | Home → Truck Routes → **Assignments** → pick date, truck, driver → **Save** |
-| **F. Office maintains data** | Home → Items → **+ New Item** → Save; Suppliers → **+ New Supplier**; Customers → **+ New Customer** (assign route) |
-
----
-
-## 3. Screen inventory and image files
-
-Sizes: **Desktop 1280 × 800** unless noted. Floor screens use **Tablet 1024 × 768**; the driver screen uses **Phone 390 × 844**.
-
-| Feature | Screen | Size | Image | Spec |
-|---------|--------|-------|-----------|------|
-| F1 | Login | Desktop | `feature-1/login.png` | [Feature 1](../../features/feature-1-user-login.md#screen-requirements) |
-| F1 | Home (show the office-worker version) | Desktop | `feature-1/home.png` | 〃 |
-| F2 | Items list | Desktop | `feature-2/items.png` | [Feature 2](../../features/feature-2-item-management.md#screen-requirements) |
-| F2 | Item dialog | Desktop | `feature-2/item-dialog.png` | 〃 |
-| F2 | Reorder Levels dialog | Desktop | `feature-2/reorder-levels-dialog.png` | 〃 |
-| F2 | Adjust Quantity dialog | Desktop | `feature-2/adjust-quantity-dialog.png` | 〃 |
-| F3 | Suppliers list | Desktop | `feature-3/suppliers.png` | [Feature 3](../../features/feature-3-supplier-management.md#screen-requirements) |
-| F3 | Supplier dialog | Desktop | `feature-3/supplier-dialog.png` | 〃 |
-| F4 | Customers list | Desktop | `feature-4/customers.png` | [Feature 4](../../features/feature-4-customer-management.md#screen-requirements) |
-| F4 | Customer dialog | Desktop | `feature-4/customer-dialog.png` | 〃 |
-| F5 | Supplier Orders list | Desktop | `feature-5/supplier-orders.png` | [Feature 5](../../features/feature-5-supplier-ordering-receiving.md#screen-requirements) |
-| F5 | Receive Order | Tablet | `feature-5/receive-order.png` | 〃 |
-| F5 | Print Order | Desktop (letter page) | `feature-5/print-order.png` | 〃 |
-| F6 | My Orders | Desktop | `feature-6/my-orders.png` | [Feature 6](../../features/feature-6-customer-ordering-picking.md#screen-requirements) |
-| F6 | New Order | Desktop | `feature-6/new-order.png` | 〃 |
-| F6 | Order Detail | Desktop | `feature-6/order-detail.png` | 〃 |
-| F6 | Customer Orders | Desktop | `feature-6/customer-orders.png` | 〃 |
-| F6 | Pick Queue | Tablet | `feature-6/pick-queue.png` | 〃 |
-| F6 | Pick List | Tablet | `feature-6/pick-list.png` | 〃 |
-| F7 | Truck Routes | Desktop | `feature-7/truck-routes.png` | [Feature 7](../../features/feature-7-shipping-routes.md#screen-requirements) |
-| F7 | Route Assignments | Desktop | `feature-7/route-assignments.png` | 〃 |
-| F7 | My Route | Phone | `feature-7/my-route.png` | 〃 |
-
-
----
-
-## 4. Visual style
-
-Deliberately plain: one light-blue palette, a system sans-serif font, and the same table, dialog, and chip patterns on every screen.
-
-| Token | Hex | Use |
-|-------|-----|-----|
-| primary | `#3B82C4` | Top bar, primary buttons |
-| primary-dark | `#2A6496` | Headings, table header text |
-| light | `#E8F3FC` | Table headers, chips, highlights |
-| background | `#F5FAFF` | Page |
-| border | `#C9DFF2` | Table lines, inputs, cards |
-| text | `#1F2D3D` | Body text |
-
-Status chips: New/Open = light blue, Picking/Partial = amber, Picked = teal, Shipped/Received = green, Cancelled/Closed = grey. Shortages show in amber; out-of-stock and errors in red.
-
-Font: Arial / Helvetica, 14 px body, 22 px page titles. Corners 6–8 px. Spacing on a 4 px grid.
-
-> These colors replace the maroon defaults in `.cursor/rules/ui-style-system.mdc`; update that rule's color table when the app is built.
+| **A. Auto-order and send** (office) | Supplier Orders → expand order (see **Why** each line was ordered) → **Print order** (shows **Our Account #**) → **Mark Sent** |
+| **B. Receive and put away** (receiver) | Receiving — Dock → search by supplier / account # → **Receive** → enter good and damaged cases ("2 cases short") → **Save Receipt** → **Go to Put-Away** → **Start** → **GO TO C-N** → **Confirm** each stop |
+| **C. Store places an order** (customer) | My Orders → **+ New Order** → search, **Add** (one item **Out of stock**) → **Submit Order** → Order Detail (**New**) |
+| **D. Directed picking** (picker) | Pick Queue → **Get Next Order** (earliest truck) → Bin dialog → Pick Stop **GO TO B-N** → **Confirm** (short → next lot added) → **Finish Picking** → "Stage in Lane R1" |
+| **E. Ship** (manager, driver) | Route Assignments (truck + driver) → driver: Load Truck (last stop first) → **Mark Loaded** each → **Print Manifest** → **Dispatch Truck** (orders → **Shipped**) |
+| **F. Deliver** (driver, office) | My Route (stop order) → **Delivered** (Received by) — or **Could not deliver** → office sees Delivery Exceptions |

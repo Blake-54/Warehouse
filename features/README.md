@@ -14,9 +14,21 @@ No application code may be written unless it maps to a requirement in one of the
 
 ## Feature catalog
 
+Warehouse flow: **supplier order → receive → put away → store order → pick → ship → deliver** (Features 5–11). Screens for each feature: [docs/ui](../docs/ui/README.md).
+
 | ID | File | Branch | Depends on |
 |----|------|--------|------------|
-| — | *Add `feature-1-….md` before implementation* | `feature/1-…` | — |
+| 1 | [feature-1-user-login.md](./feature-1-user-login.md) — User Login and Roles | `feature/1-user-login` | — |
+| 2 | [feature-2-item-management.md](./feature-2-item-management.md) — Item Management | `feature/2-item-management` | 1 |
+| 3 | [feature-3-supplier-management.md](./feature-3-supplier-management.md) — Supplier Management (incl. our account #) | `feature/3-supplier-management` | 1 |
+| 4 | [feature-4-customer-management.md](./feature-4-customer-management.md) — Customer Management (stores on routes) | `feature/4-customer-management` | 1 |
+| 5 | [feature-5-supplier-ordering.md](./feature-5-supplier-ordering.md) — Supplier Ordering (automatic reorder) | `feature/5-supplier-ordering` | 2, 3 |
+| 6 | [feature-6-receiving.md](./feature-6-receiving.md) — Receiving | `feature/6-receiving` | 5 |
+| 7 | [feature-7-directed-put-away.md](./feature-7-directed-put-away.md) — Directed Put-Away | `feature/7-directed-put-away` | 2, 6 |
+| 8 | [feature-8-customer-ordering.md](./feature-8-customer-ordering.md) — Customer Ordering | `feature/8-customer-ordering` | 2, 4 |
+| 9 | [feature-9-directed-picking.md](./feature-9-directed-picking.md) — Directed Picking | `feature/9-directed-picking` | 7, 8 |
+| 10 | [feature-10-shipping.md](./feature-10-shipping.md) — Shipping | `feature/10-shipping` | 4, 9 |
+| 11 | [feature-11-delivery-routes.md](./feature-11-delivery-routes.md) — Delivery and Routes | `feature/11-delivery-routes` | 4, 10 |
 
 New features: follow [framework.md](./framework.md#feature-spec-template) — **Status**, **Input**, **FR-00N**, **SC-00N**, **Key Entities**, Gherkin, **Agent implementation request**, **Definition of Done**.
 

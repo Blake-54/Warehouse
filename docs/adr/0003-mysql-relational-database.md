@@ -1,6 +1,6 @@
 # ADR-0003: MySQL relational database with Sequelize
 
-**Status:** Proposed  
+**Status:** Accepted  
 **Date:** 2026-10-28  
 **Deciders:** Warehouse project team
 
